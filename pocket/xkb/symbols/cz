@@ -1,0 +1,36 @@
+// CardputerZero v5 emits separate evdev codes when Sym is held.
+default partial alphanumeric_keys
+xkb_symbols "zero" {
+    replace key <AD11> { [ exclam ] };
+    replace key <AD12> { [ at ] };
+    replace key <AC10> { [ numbersign ] };
+    replace key <AC11> { [ dollar ] };
+    replace key <TLDE> { [ percent ] };
+    replace key <BKSL> { [ asciicircum ] };
+    replace key <AB08> { [ ampersand ] };
+    replace key <AB09> { [ asterisk ] };
+    replace key <AB10> { [ parenleft ] };
+    replace key <MUHE> { [ parenright ] };
+    replace key <KPMU> { [ asciitilde ] };
+    replace key <NMLK> { [ grave ] };
+    replace key <SCLK> { [ underscore ] };
+    replace key <KP7>  { [ minus ] };
+    replace key <KP8>  { [ plus ] };
+    replace key <KP9>  { [ equal ] };
+    replace key <KPSU> { [ bracketleft ] };
+    replace key <KP4>  { [ bracketright ] };
+    replace key <KP5>  { [ braceleft ] };
+    replace key <KP6>  { [ braceright ] };
+    replace key <KP1>  { [ semicolon ] };
+    replace key <KP2>  { [ colon ] };
+    replace key <KP3>  { [ apostrophe ] };
+    replace key <KP0>  { [ quotedbl ] };
+    replace key <KPDL> { [ less ] };
+    replace key <CZGT> { [ greater ] };
+    replace key <LSGT> { [ backslash ] };
+    replace key <AB11> { [ bar ] };
+    replace key <KATA> { [ comma ] };
+    replace key <HIRA> { [ period ] };
+    replace key <HENK> { [ slash ] };
+    replace key <HKTG> { [ question ] };
+};

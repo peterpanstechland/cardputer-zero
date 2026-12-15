@@ -1,0 +1,8 @@
+{
+  "id": "agent-check",
+  "name": "Agent Check",
+  "version": "1.0.0",
+  "entry": "main.py",
+  "files": ["sample.txt"],
+  "depends": ["openssh-client", "iproute2"]
+}

@@ -1,0 +1,60 @@
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>0</gap>
+  </core>
+  <theme>
+    <cornerRadius>0</cornerRadius>
+    <font name="DejaVu Sans" size="7"/>
+  </theme>
+  <desktops number="3" popupTime="0"/>
+  <keyboard>
+    <repeatRate>23</repeatRate>
+    <repeatDelay>380</repeatDelay>
+    <keybind key="Help" onRelease="yes"><action name="HideCursor"/><action name="Execute" command="pocket help"/></keybind>
+    <keybind key="A-Return"><action name="HideCursor"/><action name="Execute" command="pocket term"/></keybind>
+    <keybind key="A-a"><action name="HideCursor"/><action name="Execute" command="pocket grok"/></keybind>
+    <keybind key="A-r" onRelease="yes"><action name="HideCursor"/><action name="Execute" command="pocket remote"/></keybind>
+    <keybind key="A-v" onRelease="yes"><action name="HideCursor"/><action name="Execute" command="pocket voice"/></keybind>
+    <keybind key="A-i" onRelease="yes"><action name="HideCursor"/><action name="Execute" command="pocket install"/></keybind>
+    <keybind key="A-g" onRelease="yes"><action name="Execute" command="pocket vpn"/></keybind>
+    <keybind key="A-S-g" onRelease="yes"><action name="Execute" command="/opt/cz-pocket/4g-toggle"/></keybind>
+    <keybind key="A-n"><action name="HideCursor"/><action name="Execute" command="pocket wifi"/></keybind>
+    <keybind key="A-space"><action name="HideCursor"/><action name="Execute" command="pocket menu"/></keybind>
+    <keybind key="A-e"><action name="Execute" command="pocket files"/></keybind>
+    <keybind key="A-t"><action name="Execute" command="pocket monitor"/></keybind>
+    <keybind key="A-w"><action name="Close"/></keybind>
+    <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="A-f"><action name="ToggleFullscreen"/></keybind>
+    <keybind key="A-m"><action name="ToggleMaximize"/></keybind>
+    <keybind key="A-h"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="A-l"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="A-1">
+      <action name="GoToDesktop" to="1"/>
+      <action name="Execute" command="pocket desk 1"/>
+    </keybind>
+    <keybind key="A-2">
+      <action name="GoToDesktop" to="2"/>
+      <action name="Execute" command="pocket desk 2"/>
+    </keybind>
+    <keybind key="A-3">
+      <action name="GoToDesktop" to="3"/>
+      <action name="Execute" command="pocket desk 3"/>
+    </keybind>
+    <keybind key="A-S-1"><action name="SendToDesktop" to="1" follow="no"/></keybind>
+    <keybind key="A-S-2"><action name="SendToDesktop" to="2" follow="no"/></keybind>
+    <keybind key="A-S-3"><action name="SendToDesktop" to="3" follow="no"/></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="pocket light 10"/></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="pocket light -10"/></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="pactl set-sink-mute @DEFAULT_SINK@ toggle"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ -5%"/></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ +5%"/></keybind>
+    <keybind key="A-Escape" onRelease="yes"><action name="Exit"/></keybind>
+  </keyboard>
+  <windowRules>
+    <windowRule identifier="cz.*" serverDecoration="no">
+      <action name="Maximize"/>
+      <action name="HideCursor"/>
+    </windowRule>
+  </windowRules>
+</labwc_config>

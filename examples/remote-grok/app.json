@@ -1,0 +1,7 @@
+{
+  "id": "remote-grok",
+  "name": "Remote Grok",
+  "version": "1.0.3",
+  "entry": "main.py",
+  "depends": ["openssh-client"]
+}

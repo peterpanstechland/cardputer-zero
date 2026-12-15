@@ -1,0 +1,6 @@
+#!/bin/sh
+# A clean exit (Alt+Esc) or failure returns control to the vendor launcher.
+/opt/cz-pocket/session
+cd /usr/share/APPLaunch || exit 1
+/opt/cz-pocket/m5-switch &
+exec /usr/share/APPLaunch/bin/M5CardputerZero-APPLaunch

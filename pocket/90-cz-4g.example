@@ -1,0 +1,3 @@
+# Replace CARD_USER with the local account and check with visudo.
+# Allow the desktop shortcut to control only the Cardputer cellular link.
+CARD_USER ALL=(root) NOPASSWD: /usr/bin/systemctl --no-block start cardputer-4g.service, /usr/bin/systemctl --no-block stop cardputer-4g.service

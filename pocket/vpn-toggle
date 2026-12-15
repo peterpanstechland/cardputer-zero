@@ -1,0 +1,42 @@
+#!/bin/sh
+# Only the two fixed systemctl commands run as root.
+set -eu
+umask 077
+export PATH=/usr/bin:/bin
+unit=wg-quick@wg0.service
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+exec 9>"$runtime/cz-vpn.lock"
+flock -n 9 || exit 0
+
+notice() {
+    printf '%s\n' "$1" > "$runtime/cz-vpn"
+    printf 'WireGuard: %s\n' "$1"
+}
+
+state=$(systemctl is-active "$unit" || :)
+case "$state" in
+    active|activating|reloading) action=stop; notice stopping ;;
+    deactivating) notice stopping; exit 0 ;;
+    inactive|failed) action=start; notice starting ;;
+    *) notice error; exit 1 ;;
+esac
+if ! sudo -n /usr/bin/systemctl --no-block "$action" "$unit"; then
+    notice error
+    exit 1
+fi
+
+# DNS resolution can wait indefinitely on offline Wi-Fi. Never keep the
+# shortcut locked in that case. A subsequent press can cancel activation.
+for i in $(seq 1 25); do
+    sleep 0.12
+    state=$(systemctl is-active "$unit" || :)
+    case "$action:$state" in
+        start:active) if [ -d /sys/class/net/wg0 ]; then notice on; exit 0; fi ;;
+        stop:inactive) if [ ! -d /sys/class/net/wg0 ]; then notice off; exit 0; fi ;;
+        *:failed) notice error; exit 1 ;;
+    esac
+done
+case "$state" in
+    activating|deactivating) notice pending ;;
+    *) notice error; exit 1 ;;
+esac

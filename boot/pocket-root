@@ -1,0 +1,42 @@
+#!/bin/sh
+# initramfs-tools local-bottom hook. Run only from the alternate initrd.
+# The installed kernel and boot partition are shared with the factory OS.
+case "${1:-}" in prereqs) exit 0 ;; esac
+
+rootmnt=${rootmnt:-/root}
+image="$rootmnt/var/lib/cz-pocket/pocket.ext4"
+host=/run/cz-host
+next=/cz-next
+loop=
+mounted=no
+
+fallback() {
+    echo "cz-pocket: $1; starting factory root" > /dev/kmsg
+    if [ "$mounted" = yes ]; then umount "$next"; fi
+    if [ -n "$loop" ]; then losetup -d "$loop"; fi
+    exit 0
+}
+
+[ -f "$image" ] || fallback "image missing"
+mkdir -p "$host/root" "$next" || fallback "no mount points"
+chmod 700 "$host" || fallback "host permissions"
+if ! awk -v root="$rootmnt" '$2==root && $4 ~ /^rw(,|$)/ {rw=1} END{exit !rw}' /proc/mounts; then
+    mount -n -o remount,rw "$ROOT" "$rootmnt" || fallback "host mount"
+fi
+device=$(losetup -f) || fallback "no free loop"
+losetup "$device" "$image" || fallback "loop setup"
+loop=$device
+fsck.ext4 -p "$loop"
+result=$?
+[ "$result" -le 1 ] || fallback "filesystem check"
+mount -n -t ext4 -o rw,noatime "$loop" "$next" || fallback "image mount"
+mounted=yes
+[ -x "$next/usr/lib/systemd/systemd" ] || fallback "missing init"
+[ -x "$next/opt/cz-pocket/start" ] || fallback "missing session"
+[ -d "$next/lib/modules/$(uname -r)" ] || fallback "kernel mismatch"
+mount -n -o move "$rootmnt" "$host/root" || fallback "move host"
+if ! mount -n -o move "$next" "$rootmnt"; then
+    mount -n -o move "$host/root" "$rootmnt"
+    fallback "move root"
+fi
+echo "cz-pocket: switched to $loop" > /dev/kmsg

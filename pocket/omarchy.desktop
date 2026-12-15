@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Omarchy
+Exec=/usr/share/APPLaunch/bin/M5CardputerZero-Omarchy
+Icon=share/images/cli_100.png
+Terminal=false
+Type=Application

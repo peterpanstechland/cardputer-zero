@@ -1,0 +1,20 @@
+#!/bin/sh
+# The service checks the modem identity before dialing and owns the UART.
+set -eu
+umask 077
+export PATH=/usr/bin:/bin
+unit=cardputer-4g.service
+runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+exec 9>"$runtime/cz-4g.lock"
+flock -n 9 || exit 0
+
+state=$(systemctl is-active "$unit" || :)
+case "$state" in
+    inactive|failed) action=start ;;
+    active|reloading) action=stop ;;
+    activating|deactivating) exit 0 ;;
+    *) exit 1 ;;
+esac
+sudo -n /usr/bin/systemctl --no-block "$action" "$unit"
+# Keep a second key release from killing the one-second UART setup.
+if [ "$action" = start ]; then sleep 2.2; else sleep 0.35; fi

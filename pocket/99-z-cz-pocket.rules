@@ -1,0 +1,2 @@
+# Keep the built-in keyboard on the same seat as the standalone LCD compositor.
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_PATH}=="platform-3f804000.i2c", ENV{ID_INPUT_KEYBOARD}="1", ENV{ID_SEAT}="seat0", TAG+="seat"

@@ -1,0 +1,174 @@
+#!/bin/sh
+set -eu
+terminal() {
+    exec foot -c "$POCKET_DIR/foot.ini" -a "cz.$app" "$@"
+}
+
+tools() {
+    for dir in /opt/cz-apps/*; do
+        [ -x "$dir/run" ] && [ -r "$dir/title" ] || continue
+        IFS= read -r title < "$dir/title" || continue
+        if [ "${dir##*/}" = remote-grok ]; then title="$title (custom SSH)"; fi
+        if [ "$#" = 0 ]; then
+            printf '+ %s\n' "$title"
+        elif [ "$1" = "+ $title" ]; then
+            exec "$POCKET_DIR/pocket" tool "${dir##*/}"
+        fi
+    done
+}
+
+items() {
+    printf '%s\n' 'Terminal' 'Ubuntu Grok' 'Grok voice' 'Install from Ubuntu' 'Help / Shortcuts' 'Grok CLI'
+    printf '%s\n' 'Wi-Fi'
+    if [ -d /sys/class/net/wg0 ]; then
+        printf '%s\n' 'WireGuard VPN [ON]'
+    else
+        printf '%s\n' 'WireGuard VPN [OFF]'
+    fi
+    tools
+    printf '%s\n' 'Voice test' 'Ubuntu sign-in QR' 'Files' 'Editor' 'System monitor' 'Network' 'M5 launcher'
+}
+
+app=${1:-menu}
+if [ "$app" = menu ]; then
+    choice=$(items | fuzzel --dmenu --config="$POCKET_DIR/fuzzel.ini") || exit 0
+    case "$choice" in
+        Terminal) app=term ;;
+        'Ubuntu Grok') app=remote ;;
+        'Grok voice') app=voice ;;
+        'Voice test') app=voice-test ;;
+        'Ubuntu sign-in QR') app=agent-login ;;
+        'Install from Ubuntu') app=install ;;
+        'Grok CLI') app=grok ;;
+        'Wi-Fi') app=wifi ;;
+        'WireGuard VPN [ON]'|'WireGuard VPN [OFF]') app=vpn ;;
+        '+ '*) tools "$choice"; exit 0 ;;
+        Files) app=files ;;
+        Editor) app=editor ;;
+        'System monitor') app=monitor ;;
+        Network) app=network ;;
+        'Help / Shortcuts'|Shortcuts) app=help ;;
+        'M5 launcher') exec labwc -e ;;
+        *) exit 0 ;;
+    esac
+fi
+case "$app" in
+    wifi)
+        radio=$(LC_ALL=C nmcli radio wifi)
+        if [ "$radio" = enabled ]; then
+            entries=$(printf '%s\n' 'Choose network' 'Turn Wi-Fi off')
+        else
+            entries='Turn Wi-Fi on'
+        fi
+        selection=$(printf '%s\n' "$entries" | fuzzel --dmenu --config="$POCKET_DIR/fuzzel.ini" --prompt="Wi-Fi > ") || exit 0
+        case "$selection" in
+            'Turn Wi-Fi on') nmcli radio wifi on ;;
+            'Turn Wi-Fi off') nmcli radio wifi off ;;
+            'Choose network')
+                terminal -F -f 'DejaVu Sans Mono:pixelsize=9' -o line-height=10px -o pad=0x0 \
+                    "$POCKET_DIR/pocket" wifi-connect ;;
+        esac
+        ;;
+    wifi-connect)
+        if LC_ALL=C nmcli -t general permissions | grep -qx 'org.freedesktop.NetworkManager.network-control:yes'; then
+            exec /usr/bin/nmtui-connect
+        fi
+        printf 'Wi-Fi settings need device authorization.\n'
+        exec sudo -p 'Cardputer password: ' /usr/bin/nmtui-connect
+        ;;
+    vpn) exec /opt/cz-pocket/vpn-toggle ;;
+    agent-login) exec python3 -B "$POCKET_DIR/agent-login.py" ;;
+    voice) exec python3 -B "$POCKET_DIR/voice.py" ;;
+    voice-test) exec python3 -B "$POCKET_DIR/voice.py" --test ;;
+    remote|install)
+        terminal -F -f 'DejaVu Sans Mono:pixelsize=9' -o line-height=10px -o pad=0x0 \
+            "$POCKET_DIR/pocket" agent-session "$app"
+        ;;
+    agent-session)
+        status=0
+        case "$2" in
+            remote) /opt/cz-apps/remote-grok/run --home || status=$? ;;
+            install) /usr/local/bin/cz-get || status=$? ;;
+            *) exit 2 ;;
+        esac
+        if [ "$status" = 255 ]; then
+            printf '\nCheck Wi-Fi (Alt+N) or 4G, then VPN (Alt+G).\n'
+        fi
+        if [ "$status" != 0 ] || [ "$2" = install ]; then
+            printf '\n[Enter] Close '
+            IFS= read -r _ || :
+        fi
+        exit "$status"
+        ;;
+    list) items ;;
+    tool)
+        case "${2:-}" in ''|*[!a-z0-9-]*) exit 2 ;; esac
+        dir="/opt/cz-apps/$2"
+        [ -x "$dir/run" ] || exit 1
+        if [ -f "$dir/gui" ]; then exec "$dir/run"; fi
+        if [ "$2" = remote-grok ]; then
+            terminal -F -f 'DejaVu Sans Mono:pixelsize=9' -o line-height=10px -o pad=0x0 \
+                "$POCKET_DIR/pocket" tool-session "$2"
+        fi
+        terminal -F "$POCKET_DIR/pocket" tool-session "$2"
+        ;;
+    tool-session)
+        case "${2:-}" in ''|*[!a-z0-9-]*) exit 2 ;; esac
+        status=0
+        "/opt/cz-apps/$2/run" || status=$?
+        if [ "$status" != 0 ]; then printf '\nExit %s\n' "$status"; fi
+        printf '\n[Enter] Close '
+        IFS= read -r _ || :
+        exit "$status"
+        ;;
+    term) terminal ;;
+    grok)
+        umask 077
+        mkdir -p "$HOME/Grok"
+        terminal -F -f 'DejaVu Sans Mono:pixelsize=9' -o line-height=10px -o pad=0x0 \
+            -D "$HOME/Grok" "$POCKET_DIR/pocket" grok-session
+        ;;
+    grok-login)
+        # Device auth still calls webbrowser::open. Suppress it for this
+        # process only. Grok prints the verification URL and code itself.
+        umask 077
+        export BROWSER=/usr/bin/true
+        unset DISPLAY WAYLAND_DISPLAY
+        exec "$HOME/.grok/bin/grok" login --device-auth
+        ;;
+    grok-session)
+        umask 077
+        export PATH="$HOME/.grok/bin:$PATH"
+        if [ ! -s "$HOME/.grok/auth.json" ] && [ -z "${XAI_API_KEY:-}" ]; then
+            printf '\033[2J\033[H\n  \033[1;34mGrok Build\033[0m   %s\n\n' "$(grok --version | cut -d' ' -f2)"
+            printf '  \033[1mSign in on another device\033[0m\n\n'
+            printf '  1. Press Enter to get a sign-in code.\n'
+            printf '  2. Open the link on your phone or PC.\n'
+            printf '  3. Check the code and approve sign-in.\n\n'
+            printf '  \033[32mEnter\033[0m  Sign in      \033[34mCtrl+C\033[0m  Cancel\n'
+            IFS= read -r _ || exit 0
+            printf '\033[2J\033[H'
+            if ! "$POCKET_DIR/pocket" grok-login; then
+                printf '\n  Sign-in failed. Press Enter to close.\n'
+                IFS= read -r _ || :
+                exit 1
+            fi
+        fi
+        exec grok
+        ;;
+    files) terminal vim . ;;
+    editor) terminal nano ;;
+    monitor) terminal htop ;;
+    network) terminal -F -f 'DejaVu Sans Mono:pixelsize=9' -o line-height=10px -o pad=0x0 nmtui ;;
+    help)
+        python3 -B "$POCKET_DIR/help.py" || terminal less -X "$POCKET_DIR/keys.txt"
+        ;;
+    desk) echo "$2" > "$XDG_RUNTIME_DIR/cz-workspace" ;;
+    light)
+        control=/sys/class/backlight/backlight/brightness
+        level=$(( $(cat "$control") + $2 ))
+        if [ "$level" -lt 5 ]; then level=5; fi
+        if [ "$level" -gt 100 ]; then level=100; fi
+        echo "$level" > "$control"
+        ;;
+esac

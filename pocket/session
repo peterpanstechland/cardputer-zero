@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+POCKET_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+ready="$XDG_RUNTIME_DIR/cz-screen-ready"
+if [ "${1:-}" = desktop ]; then
+    # labwc can come up with a Wayland socket but no active SPI output.
+    # End its -S child before starting GTK so the parent can retry DRM.
+    for check in 1 2 3 4; do
+        if LC_ALL=C timeout 3 wlr-randr | grep -q '320x170 px.*current'; then
+            echo ok > "$ready"
+            exec python3 -B "$POCKET_DIR/desktop.py"
+        fi
+        sleep 0.5
+    done
+    echo "cz-pocket: SPI LCD has no active mode" >&2
+    exit 1
+fi
+export POCKET_DIR PATH="$POCKET_DIR:$PATH"
+export XKB_CONFIG_EXTRA_PATH="$POCKET_DIR/xkb" XKB_DEFAULT_RULES=cz XKB_DEFAULT_LAYOUT=us
+export WLR_BACKENDS=drm,libinput WLR_RENDERER=pixman LIBSEAT_BACKEND=seatd
+export WLR_DRM_DEVICES=/dev/dri/cardputer-zero-internal
+export GDK_BACKEND=wayland GTK_USE_PORTAL=0 NO_AT_BRIDGE=1
+unset DISPLAY WAYLAND_DISPLAY
+cd "$HOME"
+for attempt in $(seq 1 40); do
+    if [ -S /run/seatd.sock ] && [ -e "$WLR_DRM_DEVICES" ] && [ -e /dev/input/cardputer-zero-internal ]; then
+        break
+    fi
+    sleep 0.25
+done
+echo 1 > "$XDG_RUNTIME_DIR/cz-workspace"
+echo 52 > /sys/class/backlight/backlight/brightness
+# Let the stock helper set the initial CRTC without holding DRM master.
+timeout 3 /usr/sbin/fb_load || :
+for attempt in 1 2 3; do
+    : > "$ready"
+    labwc -C "$POCKET_DIR" -S "$POCKET_DIR/session desktop" || :
+    # A user-initiated Alt+Esc should always reach the factory launcher.
+    if [ -s "$ready" ]; then exit 0; fi
+    echo "cz-pocket: display initialization attempt $attempt failed" >&2
+    sleep 1
+done
+exit 1

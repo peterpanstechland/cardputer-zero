@@ -1,0 +1,6 @@
+{
+  "id": "card-status",
+  "name": "Card Status",
+  "version": "1.0.1",
+  "entry": "main.py"
+}

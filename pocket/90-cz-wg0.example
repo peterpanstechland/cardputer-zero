@@ -1,0 +1,3 @@
+# Replace CARD_USER with the local account and check with visudo.
+# Cardputer Zero: the user can switch only the preconfigured wg0 service.
+CARD_USER ALL=(root) NOPASSWD: /usr/bin/systemctl --no-block start wg-quick@wg0.service, /usr/bin/systemctl --no-block stop wg-quick@wg0.service

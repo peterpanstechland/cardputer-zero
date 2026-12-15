@@ -1,0 +1,28 @@
+FN + H          Help / keyboard guide
+L (in Help)     Switch Chinese / English
+ALT + SPACE     App menu
+ALT + ENTER     Terminal
+ALT + A         Local Grok CLI
+ALT + R         Ubuntu Grok (resume)
+FN + L / M      Grok page up / down
+TAB             Grok history / input
+CTRL + K / J    Line up / down in history
+SHIFT+FN+L / M  Terminal page up / down
+SHIFT+FN+K / N  Terminal top / bottom
+ALT + V         Speak / stop (Grok draft)
+SPACE / ESC     Stop / cancel recording
+CTRL+B then D   Detach remote Grok
+ALT + I         Install from Ubuntu
+ALT + G         WireGuard VPN on / off
+ALT + SHIFT + G 4G on / off (EC200U-CN)
+ALT + N         Wi-Fi menu
+ALT + 1 2 3     Workspace
+ALT + SHIFT + # Move window
+ALT + TAB       Switch window
+ALT + H / L     Tile left / right
+ALT + M / F     Maximize / full screen
+ALT + W         Close window
+ALT + E / T     Files / monitor
+ALT + ESC       Switch M5 / Omarchy
+FN + U / I      Brightness
+Q               Close this guide
